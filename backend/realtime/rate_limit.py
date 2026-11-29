@@ -29,3 +29,4 @@ class WebSocketRateLimiter:
 
 room_update_limiter = WebSocketRateLimiter(limit=30, window_seconds=10)
 emoji_update_limiter = WebSocketRateLimiter(limit=10, window_seconds=60)
+mod_event_limiter = WebSocketRateLimiter(limit=60, window_seconds=10)
