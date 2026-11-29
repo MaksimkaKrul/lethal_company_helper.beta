@@ -84,7 +84,7 @@ export default function Home({ user, setUser }) {
         code: createData.code,
       });
       navigate(`/room/${data.id}`, { 
-        state: { code: data.code, version: data.gameVersion } 
+        state: { code: data.code, version: data.gameVersion, modToken: data.modToken } 
       });
     });
   };
@@ -101,7 +101,7 @@ export default function Home({ user, setUser }) {
     handleAction(async () => {
       const data = await apiClient.get(`/api/rooms/code/${codeToJoin}/`);
       navigate(`/room/${data.id}`, { 
-        state: { code: data.code, version: data.gameVersion } 
+        state: { code: data.code, version: data.gameVersion, modToken: data.modToken } 
       });
     });
   };
