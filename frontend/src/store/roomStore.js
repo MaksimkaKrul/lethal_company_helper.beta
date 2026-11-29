@@ -10,14 +10,33 @@ export const useRoomStore = create((set, get) => ({
     client: null,
 
     connect: (roomId) => {
+        const prevClient = get().client;
+        if (prevClient) {
+            prevClient.destroy();
+        }
+
+        set({
+            status: WebSocketStatus.CLOSED,
+            players: [],
+            quotas: [],
+            museum: [],
+            client: null,
+        });
+
         const client = new WebSocketClient(roomId);
-        
+
         client.onStatusChange((status) => set({ status }));
-        
+
         client.subscribe((msg) => {
-            if (msg.type === "UPDATE_PLAYERS") set({ players: msg.players });
-            if (msg.type === "UPDATE_QUOTAS") set({ quotas: msg.content });
-            if (msg.type === "UPDATE_MUSEUM") set({ museum: msg.content });
+            if (msg.type === "UPDATE_PLAYERS" && Array.isArray(msg.players)) {
+                set({ players: msg.players });
+            }
+            if (msg.type === "UPDATE_QUOTAS" && Array.isArray(msg.content)) {
+                set({ quotas: msg.content });
+            }
+            if (msg.type === "UPDATE_MUSEUM" && Array.isArray(msg.content)) {
+                set({ museum: msg.content });
+            }
         });
 
         client.connect();
@@ -28,8 +47,14 @@ export const useRoomStore = create((set, get) => ({
         const { client } = get();
         if (client) {
             client.destroy();
-            set({ client: null, status: WebSocketStatus.CLOSED });
         }
+        set({
+            client: null,
+            status: WebSocketStatus.CLOSED,
+            players: [],
+            quotas: [],
+            museum: [],
+        });
     },
 
     updateQuotas: (newQuotas) => {
