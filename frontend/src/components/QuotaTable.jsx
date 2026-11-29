@@ -7,7 +7,8 @@ export default function QuotaTable({
     quotas, 
     onUpdate, 
     onAdd, 
-    onDelete, 
+    onDelete,
+    onReset,
     strategy 
 }) {
     let runningShipLoot = 0;
@@ -65,30 +66,30 @@ export default function QuotaTable({
                                 <tr style={{ borderTop: '2px solid #555' }}>
                                     <td rowSpan="3" style={{ fontSize: 16, fontWeight: 'bold' }}>{data.id}</td>
                                     <td rowSpan="3">
-                                        <input className="table-input" value={data.quota} 
+                                        <input className="table-input" value={data.quota ?? ""} 
                                             onChange={(e) => handleCellChange(index, { quota: e.target.value })} />
                                     </td>
                                     <td rowSpan="3" style={{ fontStyle: 'italic', color: '#888' }}>{roll}</td>
                                     <td>D1</td>
                                     <td>
-                                        <select className="table-select" value={data.day1?.moon} 
+                                        <select className="table-select" value={data.day1?.moon || "Experimentation"} 
                                             onChange={(e) => handleCellChange(index, { day1: { ...data.day1, moon: e.target.value } })}>
                                             {MOONS.map(m => <option key={m} value={m}>{m}</option>)}
                                         </select>
                                     </td>
                                     <td>
-                                        <select className="table-select" value={data.day1?.weather}
+                                        <select className="table-select" value={data.day1?.weather || "Clear"}
                                             onChange={(e) => handleCellChange(index, { day1: { ...data.day1, weather: e.target.value } })}>
                                             {WEATHERS.map(w => <option key={w} value={w}>{w}</option>)}
                                         </select>
                                     </td>
                                     <td>
-                                        <input className="table-input" value={data.day1?.collected}
+                                        <input className="table-input" value={data.day1?.collected ?? 0}
                                             onChange={(e) => handleCellChange(index, { day1: { ...data.day1, collected: e.target.value } })} />
                                     </td>
                                     <td rowSpan="3" style={{ fontSize: 14, fontWeight: 'bold' }}>{dayStats.total}</td>
                                     <td rowSpan="3">
-                                        <input className="table-input" style={{ color: '#6aa84f' }} value={data.sold}
+                                        <input className="table-input" style={{ color: '#6aa84f' }} value={data.sold ?? 0}
                                             onChange={(e) => handleCellChange(index, { sold: e.target.value })} />
                                     </td>
                                     <td rowSpan="3" style={{ color: '#f6b26b', fontWeight: 'bold' }}>{currentLoot}</td>
@@ -101,38 +102,38 @@ export default function QuotaTable({
                                 <tr>
                                     <td>D2</td>
                                     <td>
-                                        <select className="table-select" value={data.day2?.moon} 
+                                        <select className="table-select" value={data.day2?.moon || "Experimentation"} 
                                             onChange={(e) => handleCellChange(index, { day2: { ...data.day2, moon: e.target.value } })}>
                                             {MOONS.map(m => <option key={m} value={m}>{m}</option>)}
                                         </select>
                                     </td>
                                     <td>
-                                        <select className="table-select" value={data.day2?.weather}
+                                        <select className="table-select" value={data.day2?.weather || "Clear"}
                                             onChange={(e) => handleCellChange(index, { day2: { ...data.day2, weather: e.target.value } })}>
                                             {WEATHERS.map(w => <option key={w} value={w}>{w}</option>)}
                                         </select>
                                     </td>
                                     <td>
-                                        <input className="table-input" value={data.day2?.collected}
+                                        <input className="table-input" value={data.day2?.collected ?? 0}
                                             onChange={(e) => handleCellChange(index, { day2: { ...data.day2, collected: e.target.value } })} />
                                     </td>
                                 </tr>
                                 <tr>
                                     <td>D3</td>
                                     <td>
-                                        <select className="table-select" value={data.day3?.moon} 
+                                        <select className="table-select" value={data.day3?.moon || "Experimentation"} 
                                             onChange={(e) => handleCellChange(index, { day3: { ...data.day3, moon: e.target.value } })}>
                                             {MOONS.map(m => <option key={m} value={m}>{m}</option>)}
                                         </select>
                                     </td>
                                     <td>
-                                        <select className="table-select" value={data.day3?.weather}
+                                        <select className="table-select" value={data.day3?.weather || "Clear"}
                                             onChange={(e) => handleCellChange(index, { day3: { ...data.day3, weather: e.target.value } })}>
                                             {WEATHERS.map(w => <option key={w} value={w}>{w}</option>)}
                                         </select>
                                     </td>
                                     <td>
-                                        <input className="table-input" value={data.day3?.collected}
+                                        <input className="table-input" value={data.day3?.collected ?? 0}
                                             onChange={(e) => handleCellChange(index, { day3: { ...data.day3, collected: e.target.value } })} />
                                     </td>
                                 </tr>
@@ -143,6 +144,9 @@ export default function QuotaTable({
             </table>
             
             <div style={{ marginTop: 15, display: 'flex', gap: 10, justifyContent: 'center' }}>
+                {onReset && (
+                    <button className="btn" style={{ backgroundColor: '#b45f06', color: '#fff' }} onClick={onReset}>Reset Table</button>
+                )}
                 <button className="btn" style={{ backgroundColor: '#e06666' }} onClick={onDelete}>Delete Quota</button>
                 <button className="btn" style={{ backgroundColor: '#6aa84f' }} onClick={onAdd}>+ Add Quota</button>
             </div>

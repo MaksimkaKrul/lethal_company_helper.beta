@@ -8,9 +8,10 @@ import { WebSocketStatus } from "../websocket/ws";
 import { apiClient } from "../api/client";
 import { QUOTA_STRATEGIES, DEFAULT_STRATEGY } from "../utils/quotaStrategies";
 
-const createEmptyQuota = (id) => ({
-    id: id, 
-    quota: "", sold: 0,
+const createEmptyQuota = (id, quotaValue = "") => ({
+    id: id,
+    quota: quotaValue,
+    sold: 0,
     day1: { moon: 'Experimentation', weather: 'Clear', collected: 0 },
     day2: { moon: 'Experimentation', weather: 'Clear', collected: 0 },
     day3: { moon: 'Experimentation', weather: 'Clear', collected: 0 },
@@ -21,12 +22,16 @@ export default function Room({ user }) {
     const location = useLocation();
     const navigate = useNavigate();
     const fileInputRef = useRef(null);
-    
+    const copyTimeoutRef = useRef(null);
+
     const [activeTab, setActiveTab] = useState("Quota");
     const [scale, setScale] = useState(1.0);
     const [roomInfo, setRoomInfo] = useState(location.state || null);
-    
+    const [copiedToken, setCopiedToken] = useState(false);
+
     const { status, players, quotas, museum, connect, disconnect, updateQuotas, updateMuseum, setEmoji } = useRoomStore();
+
+    const effectiveQuotas = quotas.length ? quotas : [createEmptyQuota(1, 130)];
 
     useEffect(() => {
         connect(roomId);
@@ -34,16 +39,39 @@ export default function Room({ user }) {
     }, [roomId, connect, disconnect]);
 
     useEffect(() => {
-        if (!roomInfo) {
-            apiClient.get(`/api/rooms/${roomId}/`)
-                .then(data => setRoomInfo(data))
-                .catch(err => console.error(err));
+        if (roomInfo?.modToken) return;
+        let cancelled = false;
+
+        apiClient.get(`/api/rooms/${roomId}/`)
+            .then(data => {
+                if (!cancelled) setRoomInfo(data);
+            })
+            .catch(err => console.error(err));
+
+        return () => {
+            cancelled = true;
+        };
+    }, [roomId]);
+
+    useEffect(() => {
+        return () => clearTimeout(copyTimeoutRef.current);
+    }, []);
+
+    const handleCopyModToken = async () => {
+        if (!roomInfo?.modToken) return;
+        try {
+            await navigator.clipboard.writeText(roomInfo.modToken);
+            setCopiedToken(true);
+            clearTimeout(copyTimeoutRef.current);
+            copyTimeoutRef.current = setTimeout(() => setCopiedToken(false), 2000);
+        } catch {
+            window.prompt("Copy your Room Mod Token:", roomInfo.modToken);
         }
-    }, [roomId, roomInfo]);
+    };
 
     const handleExport = () => {
         if (!roomInfo) return;
-        const dataToSave = { date: new Date().toISOString(), roomCode: roomInfo.code, quotas, museum };
+        const dataToSave = { date: new Date().toISOString(), roomCode: roomInfo.code, quotas: effectiveQuotas, museum };
         const blob = new Blob([JSON.stringify(dataToSave, null, 2)], { type: "application/json" });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
@@ -65,6 +93,12 @@ export default function Room({ user }) {
         reader.readAsText(file);
     };
 
+    const handleResetQuotas = () => {
+        if (window.confirm("Reset quota table for everyone?")) {
+            updateQuotas([createEmptyQuota(1, 130)]);
+        }
+    };
+
     if (!roomInfo) {
         return (
             <div className="screen" style={{display:'block', padding: '20px', color: '#f7a85d'}}>
@@ -76,7 +110,7 @@ export default function Room({ user }) {
     return (
         <div className="screen" style={{display:'block'}}>
             <input type="file" ref={fileInputRef} style={{display: 'none'}} accept=".json" onChange={handleFileChange} />
-            
+
             {status !== WebSocketStatus.OPEN && (
                 <div style={{
                     background: status === WebSocketStatus.FAILED ? '#741b47' : (status === WebSocketStatus.CONNECTING ? '#f6b26b' : '#e06666'),
@@ -87,12 +121,22 @@ export default function Room({ user }) {
             )}
 
             <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:'8px 15px', background: '#000', borderBottom: '1px solid #333'}}>
-                <div style={{display:'flex', alignItems:'center', gap: 15}}>
+                <div style={{display:'flex', alignItems:'center', gap: 10, flexWrap: 'wrap'}}>
                     <h1 className="logo small" style={{margin:0, fontSize: '18px'}}>
                         Room {roomInfo.code} <span style={{fontSize: 10, color: '#666'}}>v{roomInfo.gameVersion}</span>
                     </h1>
                     <button className="btn" style={{background: '#4b6e32', color: '#fff'}} onClick={handleExport}>SAVE</button>
                     <button className="btn" style={{background: '#e69138'}} onClick={() => fileInputRef.current.click()}>LOAD</button>
+                    {roomInfo.modToken && (
+                        <button
+                            className="btn"
+                            style={{background: copiedToken ? '#6aa84f' : '#3d85c6', color: '#fff'}}
+                            onClick={handleCopyModToken}
+                            title="Copy token to paste into the Lethal Company mod (F9)"
+                        >
+                            {copiedToken ? "TOKEN COPIED!" : "MOD TOKEN"}
+                        </button>
+                    )}
                 </div>
                 <div style={{display:'flex', gap: 15, alignItems:'center'}}>
                     <input type="range" min="0.6" max="1.4" step="0.1" value={scale} onChange={(e) => setScale(Number(e.target.value))} />
@@ -112,12 +156,17 @@ export default function Room({ user }) {
                 </div>
                 <div className="tab-pane active" style={{background: '#111', border: '1px solid #333', borderTop: 'none'}}>
                     {activeTab === 'Quota' && (
-                        <QuotaTable 
-                            quotas={quotas.length ? quotas : [{...createEmptyQuota(1), quota: 130}]} 
+                        <QuotaTable
+                            quotas={effectiveQuotas}
                             strategy={QUOTA_STRATEGIES[DEFAULT_STRATEGY]}
-                            onUpdate={updateQuotas} 
-                            onAdd={() => updateQuotas([...quotas, createEmptyQuota(quotas.length+1)])} 
-                            onDelete={() => updateQuotas(quotas.slice(0, -1))} 
+                            onUpdate={updateQuotas}
+                            onAdd={() => updateQuotas([...effectiveQuotas, createEmptyQuota(effectiveQuotas.length + 1)])}
+                            onDelete={() => {
+                                if (effectiveQuotas.length > 1) {
+                                    updateQuotas(effectiveQuotas.slice(0, -1));
+                                }
+                            }}
+                            onReset={handleResetQuotas}
                         />
                     )}
                     {activeTab === 'Museum' && <Museum collectedItems={museum} onUpdate={updateMuseum} />}
